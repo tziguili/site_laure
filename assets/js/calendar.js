@@ -65,7 +65,7 @@
       if (area && !areas.includes(area)) area = null;
       $(".cal-areas").innerHTML = areas.length
         ? (areas.length > 1 ? `<button type="button" class="cal-area${area ? "" : " is-on"}" data-area="">Tous les lieux</button>` : "") +
-          areas.map((a) => `<button type="button" class="cal-area${area === a || areas.length === 1 ? " is-on" : ""}" data-area="${esc(a)}">${esc(a)}</button>`).join("")
+          areas.map((a) => `<button type="button" class="cal-area${a === "En visio" ? " is-visio" : ""}${area === a || areas.length === 1 ? " is-on" : ""}" data-area="${esc(a)}">${esc(a)}</button>`).join("")
         : "";
       const list = all.filter((c) => !area || c.area === area);
 

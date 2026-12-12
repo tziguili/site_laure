@@ -924,6 +924,7 @@ h1 em, h2 em { font-style: inherit; font-weight: inherit; color: inherit; font-f
   border: 1px solid var(--ink); background: transparent; color: var(--ink);
 }
 .cal-area::before { content: "📍 "; }
+.cal-area.is-visio::before { content: "💻 "; }
 .cal-area.is-on { background: var(--ink); color: var(--white); }
 .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .cal-dow { text-align: center; font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); padding: 0.3rem 0; }
