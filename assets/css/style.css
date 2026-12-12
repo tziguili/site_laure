@@ -1323,3 +1323,5 @@ h3 { font-size: 1.3rem; }
 #highlight-form .check { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 0.6rem; }
 #highlight-form .check input { width: auto; margin: 0; }
 .hl-photo .link-btn { justify-self: start; align-self: flex-start; }
+.cal-more { display: block; margin: 0.9rem auto 0; }
+@container (min-width: 561px) { .cal-more { display: none; } }

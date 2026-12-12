@@ -19,13 +19,14 @@
   /** « 25 rue Beccaria, 75012 Paris » plutôt que « Maison Né, 25 rue Beccaria, … » */
   const addressOf = (loc) => (loc.includes(",") ? loc.slice(loc.indexOf(",") + 1).trim() : loc);
 
-  window.LycCalendar = function LycCalendar(root, { onSelect, selectedId } = {}) {
+  window.LycCalendar = function LycCalendar(root, { onSelect, selectedId, limit = 0 } = {}) {
     const today = parisParts(new Date().toISOString());
     let y = today.y, m = today.m;
     let area = null;          // filtre de lieu
     let selected = selectedId || null;
     let data = null;          // réponse API du mois affiché
     const cache = new Map();
+    let expanded = false;    // liste limitée aux `limit` prochains cours, sauf après « Voir plus »
 
     root.classList.add("cal");
     root.innerHTML = `
@@ -37,6 +38,7 @@
       <div class="cal-areas" role="group" aria-label="Lieu"></div>
       <div class="cal-grid" role="grid"></div>
       <ul class="cal-list" aria-label="Cours du mois"></ul>
+      <button type="button" class="link-btn cal-more" hidden></button>
       <p class="cal-legend-tags" hidden><span><i></i>Cours</span><span><i class="is-atelier"></i>Atelier</span></p>
       <p class="cal-empty" hidden></p>`;
     const $ = (s) => root.querySelector(s);
@@ -104,7 +106,17 @@
       const inMonth = list.filter((c) => { const p = parisParts(c.starts_at); return p.m === m && p.y === y; });
 
       // Vue liste (téléphone : affichée à la place de la grille, voir CSS) — une ligne large par cours
-      $(".cal-list").innerHTML = inMonth
+      // Liste limitée (page Réserver) : les N prochains cours, plus le cours choisi s'il est plus loin
+      let listed = inMonth;
+      if (limit && !expanded && inMonth.length > limit) {
+        listed = inMonth.slice(0, limit);
+        const sel = inMonth.find((c) => c.id === selected);
+        if (sel && !listed.includes(sel)) listed.push(sel);
+      }
+      const more = $(".cal-more");
+      more.hidden = listed.length >= inMonth.length;
+      more.textContent = `Voir les autres dates du mois (${inMonth.length - listed.length})`;
+      $(".cal-list").innerHTML = listed
         .map((c) => {
           const full = c.places_left === 0;
           return `<li><button type="button" class="cal-row${full ? " is-full" : ""}${selected === c.id ? " is-selected" : ""}" data-id="${c.id}" ${full ? "disabled" : ""}>
@@ -146,9 +158,11 @@
       if (nav && !nav.disabled) {
         if (nav.classList.contains("cal-prev")) { m--; if (m < 0) { m = 11; y--; } }
         else { m++; if (m > 11) { m = 0; y++; } }
+        expanded = false;
         load();
         return;
       }
+      if (e.target.closest(".cal-more")) { expanded = true; render(); return; }
       const a = e.target.closest(".cal-area");
       if (a) { area = a.dataset.area || null; render(); return; }
       const c = e.target.closest(".cal-class, .cal-row");

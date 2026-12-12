@@ -77,6 +77,7 @@
   }
 
   const calendar = LycCalendar($("#calendar"), {
+    limit: 3, // retours cliente 6 : n'afficher que les 3 prochains cours (bouton pour voir les autres)
     onSelect: (cls, data) => { applyPrices(data); select(cls); },
   });
   // Prix affichés dès le premier chargement + lien direct depuis le planning (reserver.html?cours=ID)
