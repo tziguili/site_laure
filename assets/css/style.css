@@ -1261,7 +1261,7 @@ h3 { font-size: 1.3rem; }
 .feature-body h3 { color: var(--white); font-size: 1.45rem; margin: 0 0 0.3rem; }
 .feature-body p { margin: 0 0 0.3rem; font-size: 0.92rem; line-height: 1.5; color: #ecebf4; }
 .feature-body .feature-when { font-weight: 600; color: var(--white); }
-.feature-body .pill { background: rgba(255, 253, 249, 0.92); color: var(--ink-deep); }
+.feature-body .pill:not(.pill--atelier):not(.pill--visio) { background: rgba(255, 253, 249, 0.92); color: var(--ink-deep); }
 .feature-card .btn { align-self: flex-start; background: var(--cream); border-color: var(--cream); color: var(--ink); }
 .feature-card .btn:hover { background: var(--white); border-color: var(--white); color: var(--ink-deep); }
 
@@ -1280,13 +1280,23 @@ h3 { font-size: 1.3rem; }
 }
 
 /* Calendrier : ateliers et visio */
-.cal-class.is-atelier { background: #7a5f4d; }   /* brun chaud (palette entreprise) : distingue les ateliers */
-.cal-class.is-atelier.is-full { background: var(--sand-deep); }
-@container (max-width: 560px) { .cal-legend-tags { display: none; } }
+/* Code couleur (cliente 2026-12-12) : atelier rose #ffaeba, visio bleu #8597c5 — texte foncé pour la lisibilité */
+.cal-class.is-atelier { background: #ffaeba; color: var(--ink-deep); }
+.cal-class.is-visio { background: #8597c5; color: var(--ink-deep); }
+.cal-class.is-atelier:hover:not(:disabled), .cal-class.is-visio:hover:not(:disabled),
+.cal-class.is-atelier.is-selected, .cal-class.is-visio.is-selected { filter: brightness(0.93); }
+.cal-class.is-atelier:hover:not(:disabled), .cal-class.is-atelier.is-selected { background: #ffaeba; }
+.cal-class.is-visio:hover:not(:disabled), .cal-class.is-visio.is-selected { background: #8597c5; }
+.cal-class.is-atelier.is-full, .cal-class.is-visio.is-full { background: var(--sand-deep); color: var(--muted); filter: none; }
+.cal-row.is-atelier .cp-date { background: #ffaeba; color: var(--ink-deep); }
+.cal-row.is-visio .cp-date { background: #8597c5; color: var(--ink-deep); }
+.pill.pill--atelier { background: #ffaeba; color: var(--ink-deep); }
+.pill.pill--visio { background: #8597c5; color: var(--ink-deep); }
 .cal-row-tags { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.15rem; }
 .cal-legend-tags { display: flex; justify-content: center; flex-wrap: wrap; gap: 1rem; font-size: 0.82rem; color: var(--muted); margin: 0.8rem 0 0; }
 .cal-legend-tags i { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 3px; vertical-align: -0.1em; margin-right: 0.35rem; background: var(--ink); }
-.cal-legend-tags i.is-atelier { background: #7a5f4d; }
+.cal-legend-tags i.is-atelier { background: #ffaeba; }
+.cal-legend-tags i.is-visio { background: #8597c5; }
 
 /* Réserver : description et tarif du cours choisi */
 .selected-desc { margin: -0.6rem 0 1.2rem; font-size: 0.92rem; color: var(--ink-soft); white-space: pre-line; }

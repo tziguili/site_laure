@@ -13,7 +13,7 @@
   const place = (c) => (c.visio ? "En visio" : c.location.includes(",") ? c.location.slice(c.location.indexOf(",") + 1).trim() : c.location);
   const tags = (c) =>
     c.kind === "atelier" || c.visio
-      ? `<span class="next-tags">${c.kind === "atelier" ? '<span class="pill">Atelier</span>' : ""}${c.visio ? '<span class="pill">En visio</span>' : ""}</span>`
+      ? `<span class="next-tags">${c.kind === "atelier" ? '<span class="pill pill--atelier">Atelier</span>' : ""}${c.visio ? '<span class="pill pill--visio">En visio</span>' : ""}</span>`
       : "";
   let list = [];
   let i = 0;

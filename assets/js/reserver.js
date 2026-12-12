@@ -59,7 +59,7 @@
     addr.textContent = cls.visio ? "En visio : le lien de connexion vous est envoyé par email." : LycCalendar.addressOf(cls.location);
     addr.hidden = false;
     const tags = $("#selected-tags");
-    tags.innerHTML = (cls.kind === "atelier" ? '<span class="pill">Atelier</span>' : "") + (cls.visio ? '<span class="pill">En visio</span>' : "");
+    tags.innerHTML = (cls.kind === "atelier" ? '<span class="pill pill--atelier">Atelier</span>' : "") + (cls.visio ? '<span class="pill pill--visio">En visio</span>' : "");
     tags.hidden = !tags.innerHTML;
     const desc = $("#selected-desc");
     desc.textContent = cls.description || "";
