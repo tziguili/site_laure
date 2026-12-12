@@ -25,6 +25,11 @@ export interface ClassRow {
   location: string;
   capacity: number;
   cancelled: number;
+  kind: "cours" | "atelier";
+  visio: number;
+  meeting_url: string | null;
+  description: string;
+  price_cents: number | null;
 }
 
 export interface BookingRow {
@@ -72,10 +77,10 @@ async function isFirstClass(db: D1Database, email: string): Promise<boolean> {
   return (r?.n ?? 0) === 0;
 }
 
-export async function bookingInfo(db: D1Database, bookingId: number): Promise<(BookingInfo & BookingRow) | null> {
+export async function bookingInfo(db: D1Database, bookingId: number): Promise<(BookingInfo & BookingRow & { kind: string }) | null> {
   return db
     .prepare(
-      `SELECT b.*, c.starts_at, c.title, c.location, cards.credits_left
+      `SELECT b.*, c.starts_at, c.title, c.location, c.kind, c.visio, c.meeting_url, cards.credits_left
        FROM bookings b JOIN classes c ON c.id = b.class_id
        LEFT JOIN cards ON cards.id = b.card_id
        WHERE b.id = ?`,
@@ -156,18 +161,28 @@ export async function createBooking(env: Env, ctx: ExecutionContext, input: NewB
     .first();
   if (dup) throw new HttpError(409, "Vous avez déjà une réservation pour ce cours avec cette adresse email.");
 
+  // Ateliers : tarif propre, sans tarif découverte ni carte 3 cours.
+  const atelier = cls.kind === "atelier";
+  if (atelier && input.payment === "card")
+    throw new HttpError(409, "Les ateliers ne sont pas inclus dans la carte 3 cours : choisissez le paiement en ligne.");
+  if (atelier && input.discount && !input.byAdmin)
+    throw new HttpError(409, "Le tarif découverte et parrainage ne s'applique pas aux ateliers. Décochez la case pour continuer.");
+
   // Montant dû
   let amount = 0;
-  // En ligne : plein tarif, sauf si le client coche « premier cours » (vérifié) ou « je parraine » (déclaratif).
-  const discount = input.payment === "online" ? input.discount ?? null : null;
+  // En ligne : tarif du cours, sauf si le client coche « premier cours » (vérifié) ou « je parraine » (vérifié).
+  const discount = input.payment === "online" && !atelier ? input.discount ?? null : null;
   if (discount === "first" && !(await isFirstClass(db, input.email)))
     throw new HttpError(
       409,
       "Le tarif découverte s'applique au premier cours : un cours a déjà été réservé avec cette adresse email. Décochez « C'est mon premier cours » pour continuer.",
     );
   const referral = discount === "referral" ? await checkReferral(db, cls, input.email, input.referralEmail ?? "", now) : null;
-  if (input.payment === "online") amount = discount ? cfg.priceDiscovery : cfg.priceOnline;
-  else if (input.payment === "on_site") amount = (await isFirstClass(db, input.email)) ? cfg.priceDiscovery : cfg.priceOnSite;
+  if (input.payment === "online") amount = discount ? cfg.priceDiscovery : cls.price_cents ?? cfg.priceOnline;
+  else if (input.payment === "on_site")
+    amount = cls.price_cents ?? (!atelier && (await isFirstClass(db, input.email)) ? cfg.priceDiscovery : cfg.priceOnSite);
+  // Cours gratuit : rien à payer en ligne, la réservation est confirmée tout de suite.
+  const free = input.payment === "online" && amount === 0;
 
   // Carte : on débite un crédit d'abord (atomique), on le rendra si le cours est complet.
   let cardId: number | null = null;
@@ -189,8 +204,9 @@ export async function createBooking(env: Env, ctx: ExecutionContext, input: NewB
     creditsLeft = card.credits_left;
   }
 
-  const status = input.payment === "online" ? "pending" : "confirmed";
-  const expiresAt = input.payment === "online" ? addMinutes(now, cfg.holdMinutes) : null;
+  const needsCheckout = input.payment === "online" && !free;
+  const status = needsCheckout ? "pending" : "confirmed";
+  const expiresAt = needsCheckout ? addMinutes(now, cfg.holdMinutes) : null;
   const token = randomToken();
 
   // Insertion conditionnelle : échoue (0 ligne) si le cours est complet. Une seule requête = pas de surréservation.
@@ -204,7 +220,7 @@ export async function createBooking(env: Env, ctx: ExecutionContext, input: NewB
        WHERE ${capacityGuard}
        RETURNING id`,
     )
-    .bind(cls.id, input.name, input.email, input.phone || null, input.payment, amount, status, input.payment === "card" ? 1 : 0, cardId, token, expiresAt, now, discount, referral?.name ?? null, referral?.email ?? null)
+    .bind(cls.id, input.name, input.email, input.phone || null, input.payment, amount, status, input.payment === "card" || free ? 1 : 0, cardId, token, expiresAt, now, discount, referral?.name ?? null, referral?.email ?? null)
     .first<{ id: number }>();
 
   if (!inserted) {
@@ -212,13 +228,13 @@ export async function createBooking(env: Env, ctx: ExecutionContext, input: NewB
     throw new HttpError(409, "Désolée, ce cours est complet.");
   }
 
-  if (input.payment === "online") {
+  if (needsCheckout) {
     try {
       const session = await createCheckoutSession(
         env,
         {
           name: `${cls.title} — ${formatClassDate(cls.starts_at)}`,
-          description: cls.location,
+          description: cls.visio ? "Cours en visio — lien de connexion envoyé par email" : cls.location,
           amountCents: amount,
           email: input.email,
           metadata: { kind: "booking", booking_id: String(inserted.id) },
@@ -314,6 +330,10 @@ export async function moveBooking(env: Env, ctx: ExecutionContext, bookingId: nu
   if (b.class_id === newClassId) throw new HttpError(409, "Vous êtes déjà inscrit·e à ce cours.");
   const target = await getClass(db, newClassId);
   if (!target || target.cancelled || target.starts_at <= now) throw new HttpError(404, "Ce cours n'est plus disponible.");
+  // Même paiement conservé : report seulement vers un cours de même type et de même tarif (pas de cours → atelier).
+  const source = await getClass(db, b.class_id);
+  if (source && (source.kind !== target.kind || source.price_cents !== target.price_cents))
+    throw new HttpError(409, "Le report n'est possible que vers un cours de même type et de même tarif. Pour un atelier, annulez puis réservez-le directement.");
   const dup = await db
     .prepare(`SELECT id FROM bookings WHERE class_id = ? AND email = ? AND ${ACTIVE_BOOKING}`)
     .bind(newClassId, b.email, now)

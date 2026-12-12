@@ -33,14 +33,14 @@ export async function listClasses(url: URL, env: Env): Promise<Response> {
   const toWanted = toParam && !Number.isNaN(Date.parse(toParam)) ? Date.parse(toParam) : Date.parse(from) + maxSpan;
   const until = new Date(Math.min(toWanted, Date.parse(from) + maxSpan)).toISOString();
   const { results } = await env.DB.prepare(
-    `SELECT c.id, c.starts_at, c.duration_min, c.title, c.location, c.capacity,
+    `SELECT c.id, c.starts_at, c.duration_min, c.title, c.location, c.capacity, c.kind, c.visio, c.description, c.price_cents,
             (SELECT COUNT(*) FROM bookings b WHERE b.class_id = c.id AND ${ACTIVE_BOOKING.replace(/status|expires_at/g, "b.$&")}) AS taken
      FROM classes c
      WHERE c.cancelled = 0 AND c.starts_at > ? AND c.starts_at < ?
      ORDER BY c.starts_at`,
   )
     .bind(now, from, until)
-    .all<{ id: number; starts_at: string; duration_min: number; title: string; location: string; capacity: number; taken: number }>();
+    .all<{ id: number; starts_at: string; duration_min: number; title: string; location: string; capacity: number; taken: number; kind: string; visio: number; description: string; price_cents: number | null }>();
 
   const cfg = config(env);
   return json({
@@ -54,7 +54,13 @@ export async function listClasses(url: URL, env: Env): Promise<Response> {
       gift_validity_days: cfg.giftValidityDays,
     },
     cancel_hours: cfg.cancelHours,
-    classes: results.map(({ taken, capacity, ...c }) => ({ ...c, area: areaOf(c.location), places_left: Math.max(0, capacity - taken) })),
+    classes: results.map(({ taken, capacity, price_cents, ...c }) => ({
+      ...c,
+      area: c.visio ? "En visio" : areaOf(c.location),
+      price: price_cents ?? cfg.priceOnline, // prix en ligne de ce cours (en centimes)
+      custom_price: price_cents !== null,
+      places_left: Math.max(0, capacity - taken),
+    })),
   });
 }
 
@@ -150,6 +156,10 @@ export async function getBooking(env: Env, token: string): Promise<Response> {
     title: b.title,
     location: b.location,
     class_id: b.class_id,
+    kind: b.kind,
+    visio: b.visio,
+    // Le lien de gestion est personnel : le lien visio n'y est donné qu'aux réservations confirmées.
+    meeting_url: b.status === "confirmed" && b.visio ? b.meeting_url : null,
     cancel_deadline: deadline,
     can_cancel: b.status === "confirmed" && nowIso() < deadline,
     can_move: b.status === "confirmed" && nowIso() < deadline,

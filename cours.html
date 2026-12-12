@@ -20,8 +20,8 @@
   <link rel="icon" href="assets/img/lune.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/fraunces-normal-latin-c8e588.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/lora-normal-latin-ecda3b.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="assets/css/fonts.css?v=20261127b">
-  <link rel="stylesheet" href="assets/css/style.css?v=20261127b">
+  <link rel="stylesheet" href="assets/css/fonts.css?v=20261212">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261212">
   <script>document.documentElement.classList.add("js")</script>
   <script type="application/ld+json">
 {
@@ -168,7 +168,32 @@
   </div>
 </section>
 
-<section class="section" id="particuliers">
+<section class="section" id="ateliers">
+  <div class="wrap">
+    <div class="section-head reveal">
+      <span class="eyebrow">Ateliers et visio</span>
+      <h2>D'autres façons de pratiquer.</h2>
+    </div>
+    <div class="grid-2">
+      <div class="card reveal" id="atelier">
+        <span class="eyebrow">Ateliers</span>
+        <h3>Prendre le temps d'approfondir</h3>
+        <p>Plus longs qu'un cours, les ateliers explorent un thème en particulier : une famille de postures, la respiration, la détente… Ils sont annoncés dans le planning, avec leur programme et leur tarif.</p>
+        <p class="small-note">Les ateliers se réservent et se paient en ligne à leur tarif ; ils ne sont pas inclus dans la carte 3 cours.</p>
+        <a class="btn btn--ghost" href="planning.html">Voir les prochains ateliers</a>
+      </div>
+      <div class="card reveal" id="visio">
+        <span class="eyebrow">Cours en visio</span>
+        <h3>Pratiquer depuis chez vous</h3>
+        <p>Certains cours ont lieu en ligne : il vous suffit d'un tapis, d'un peu d'espace et d'une connexion internet. Le lien de connexion vous est envoyé par email après votre réservation.</p>
+        <p class="small-note">Les cours en visio apparaissent dans le planning avec la mention « En visio ».</p>
+        <a class="btn btn--ghost" href="planning.html">Voir le planning</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section section--sand" id="particuliers">
   <div class="wrap grid-2">
     <div class="reveal">
       <span class="eyebrow">Cours particuliers</span>
@@ -202,6 +227,14 @@
       <div>
         <a class="logo" href="index.html" aria-label="Laure Yoga Club — accueil"><b>LAURE</b><span>Yoga Club</span></a>
         <p>Cours de yoga inclusifs à Paris.</p>
+        <form class="newsletter-form" novalidate aria-label="Inscription à la newsletter">
+          <label class="sr-only" for="nl-email">Votre email</label>
+          <input id="nl-email" name="email" type="email" required autocomplete="email" maxlength="200" placeholder="Votre email">
+          <input name="hp_check" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true" hidden>
+          <button class="btn" type="submit">S'inscrire</button>
+        </form>
+        <p class="newsletter-note">Newsletter : prochains cours, ateliers et événements. Désinscription en un clic, voir la <a href="confidentialite.html">politique de confidentialité</a>.</p>
+        <p class="newsletter-msg" role="status" hidden></p>
       </div>
       <div>
         <h4>Contact</h4>
@@ -225,6 +258,8 @@
   </div>
 </footer>
 
-<script src="assets/js/main.js?v=20261127b"></script>
+<script src="assets/js/main.js?v=20261212"></script>
+<script src="assets/js/config.js?v=20261212"></script>
+<script src="assets/js/newsletter.js?v=20261212"></script>
 </body>
 </html>

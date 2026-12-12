@@ -1218,3 +1218,108 @@ h3 { font-size: 1.3rem; }
 .move-confirm { margin-top: 1.2rem; padding: 1.2rem 1.4rem; background: var(--white); border-radius: var(--radius); display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; }
 .move-confirm p { margin: 0; font-weight: 500; }
 #move { scroll-margin-top: 80px; }
+
+/* ---------- Retours cliente 5 (2026-12-12) ---------- */
+
+/* Accueil : prochains cours (flèches) + encart « À découvrir » + bandeau premier cours */
+.next-head { display: flex; justify-content: space-between; align-items: center; gap: 0.8rem; }
+.next-nav { display: inline-flex; align-items: center; gap: 0.35rem; }
+.next-count { font-family: var(--font-text); font-variant-numeric: lining-nums tabular-nums; font-size: 0.82rem; color: var(--muted); min-width: 2.6em; text-align: center; }
+.next-arrow {
+  width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--sand-deep); background: var(--cream);
+  color: var(--ink); display: inline-grid; place-items: center; cursor: pointer; transition: background 0.2s, border-color 0.2s;
+}
+.next-arrow svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.next-arrow:hover:not(:disabled) { background: var(--ink); border-color: var(--ink); color: var(--white); }
+.next-arrow:disabled { opacity: 0.35; cursor: default; }
+.next-body { align-items: flex-start; }
+.next-body .next-tags, .feature-body .next-tags { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0 0 0.35rem; }
+.pill {
+  display: inline-block; font-size: 0.72rem; line-height: 1.5; padding: 0.05em 0.65em; border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 10%, var(--white)); color: var(--ink); font-weight: 600; letter-spacing: 0.02em;
+}
+.next-body .next-desc {
+  margin-top: 0.45rem; color: var(--ink-soft); font-size: 0.88rem;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+
+.feature-card {
+  position: relative; overflow: hidden; isolation: isolate;
+  border-radius: var(--radius); padding: 1.6rem 1.7rem;
+  display: flex; flex-direction: column; gap: 0.9rem;
+  background: var(--ink-deep); color: var(--cream);
+  box-shadow: 0 24px 50px -32px rgba(29, 37, 80, 0.55);
+}
+.feature-card.has-photo { background: var(--ink-deep) var(--feature-photo) center / cover no-repeat; }
+.feature-card.has-photo::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(180deg, rgba(36, 39, 64, 0.35) 0%, rgba(36, 39, 64, 0.62) 45%, rgba(36, 39, 64, 0.88) 100%);
+}
+.feature-card .eyebrow { margin: 0; color: var(--cream); opacity: 0.9; }
+.feature-body { margin-top: auto; }
+.feature-body h3 { color: var(--white); font-size: 1.45rem; margin: 0 0 0.3rem; }
+.feature-body p { margin: 0 0 0.3rem; font-size: 0.92rem; line-height: 1.5; color: #ecebf4; }
+.feature-body .feature-when { font-weight: 600; color: var(--white); }
+.feature-body .pill { background: rgba(255, 253, 249, 0.92); color: var(--ink-deep); }
+.feature-card .btn { align-self: flex-start; background: var(--cream); border-color: var(--cream); color: var(--ink); }
+.feature-card .btn:hover { background: var(--white); border-color: var(--white); color: var(--ink-deep); }
+
+/* Avec l'encart : le premier cours à 14 € passe en bandeau sous les deux encarts */
+.next-class.has-feature { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+.next-class.has-feature .first-card {
+  grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between;
+  gap: 0.6rem 1.6rem; padding: 1.1rem 1.7rem; flex-wrap: wrap;
+}
+.next-class.has-feature .first-card .first-price { display: flex; align-items: baseline; gap: 0.6rem; }
+.next-class.has-feature .first-card .first-price b { display: inline; font-size: 2rem; }
+.next-class.has-feature .first-card > p:not(.first-price) { flex: 1; min-width: 12em; }
+@media (max-width: 720px) {
+  .next-class.has-feature { grid-template-columns: minmax(0, 1fr); }
+  .next-class.has-feature .first-card { flex-direction: column; align-items: flex-start; }
+}
+
+/* Calendrier : ateliers et visio */
+.cal-class.is-atelier { background: #7a5f4d; }   /* brun chaud (palette entreprise) : distingue les ateliers */
+.cal-class.is-atelier.is-full { background: var(--sand-deep); }
+@container (max-width: 560px) { .cal-legend-tags { display: none; } }
+.cal-row-tags { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.15rem; }
+.cal-legend-tags { display: flex; justify-content: center; flex-wrap: wrap; gap: 1rem; font-size: 0.82rem; color: var(--muted); margin: 0.8rem 0 0; }
+.cal-legend-tags i { display: inline-block; width: 0.8rem; height: 0.8rem; border-radius: 3px; vertical-align: -0.1em; margin-right: 0.35rem; background: var(--ink); }
+.cal-legend-tags i.is-atelier { background: #7a5f4d; }
+
+/* Réserver : description et tarif du cours choisi */
+.selected-desc { margin: -0.6rem 0 1.2rem; font-size: 0.92rem; color: var(--ink-soft); white-space: pre-line; }
+.selected-tags { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: -0.6rem 0 0.9rem; }
+
+/* Gérer ma réservation : lien visio */
+.visio-box { margin: 1.4rem auto 0; max-width: 34rem; padding: 1rem 1.2rem; border-radius: 14px; background: var(--white); text-align: center; }
+.visio-box p { margin: 0 0 0.6rem; }
+
+/* Newsletter (pied de page) */
+.newsletter-form { display: flex; gap: 0.4rem; max-width: 22rem; margin-top: 0.6rem; }
+.newsletter-form input[type="email"] {
+  flex: 1; min-width: 0; font: inherit; font-size: 0.9rem; padding: 0.6em 0.9em; border-radius: 999px;
+  border: 1px solid rgba(255, 253, 249, 0.35); background: rgba(255, 253, 249, 0.1); color: inherit;
+}
+.newsletter-form input[type="email"]::placeholder { color: inherit; opacity: 0.65; }
+.newsletter-form .btn { padding: 0.6em 1.1em; font-size: 0.85rem; white-space: nowrap; }
+.newsletter-note { font-size: 0.75rem; opacity: 0.75; margin: 0.5rem 0 0; max-width: 24rem; }
+.newsletter-note a { color: inherit; }
+.newsletter-msg { font-size: 0.85rem; margin: 0.5rem 0 0; }
+
+/* Admin */
+.form-grid .span-full { grid-column: 1 / -1; }
+.form-hint { font-size: 0.82rem; margin: 0; }
+.admin-desc { white-space: pre-line; font-size: 0.85rem !important; color: var(--ink-soft) !important; margin-top: 0.3rem !important; max-width: 46rem; }
+.tag--atelier { background: #efe2d6; color: #5a4436; }
+.tag--visio { background: color-mix(in srgb, var(--ink) 14%, var(--white)); color: var(--ink-deep); }
+.tag--warn { background: #f4dccb; color: #7a3d17; }
+.class-edit { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--sand); }
+.hl-photo { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 1.2rem; align-items: center; }
+@media (max-width: 700px) { .hl-photo { grid-template-columns: minmax(0, 1fr); } }
+.sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.site-footer .newsletter-form .btn { background: var(--cream); border-color: var(--cream); color: var(--ink); }
+.site-footer .newsletter-form .btn:hover { background: var(--white); border-color: var(--white); }
+#highlight-form .check { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 0.6rem; }
+#highlight-form .check input { width: auto; margin: 0; }
+.hl-photo .link-btn { justify-self: start; align-self: flex-start; }

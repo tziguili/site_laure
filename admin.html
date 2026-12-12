@@ -8,8 +8,8 @@
   <link rel="icon" href="assets/img/lune.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/fraunces-normal-latin-c8e588.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/lora-normal-latin-ecda3b.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="assets/css/fonts.css?v=20261127b">
-  <link rel="stylesheet" href="assets/css/style.css?v=20261127b">
+  <link rel="stylesheet" href="assets/css/fonts.css?v=20261212">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261212">
 </head>
 <body class="admin">
 
@@ -19,8 +19,10 @@
     <nav class="admin-nav">
       <a href="#planning">Planning</a>
       <a href="#creer">Créer des cours</a>
+      <a href="#decouvrir">À découvrir</a>
       <a href="#lieux">Lieux</a>
       <a href="#cartes">Cartes</a>
+      <a href="#newsletter">Newsletter</a>
       <button class="link-btn" id="logout" type="button">Déconnexion</button>
     </nav>
   </div>
@@ -58,10 +60,44 @@
             <option value="12">12 semaines</option>
           </select>
         </label>
+        <label>Type
+          <select name="kind"><option value="cours">Cours</option><option value="atelier">Atelier</option></select>
+        </label>
+        <label>Format
+          <select name="visio"><option value="0">Sur place</option><option value="1">En visio</option></select>
+        </label>
+        <label><span>Prix en ligne (€) <small>(vide = <span class="default-price">17 €</span>)</small></span><input name="price" type="number" min="0" max="1000" step="0.5"></label>
         <label>Titre<input name="title" placeholder="Cours de yoga" maxlength="80"></label>
-        <label class="span-2">Lieu <small>(choisir dans la liste ou saisir une adresse)</small><input name="location" list="venue-options" placeholder="Maison Né, 25 rue Beccaria, 75012 Paris" maxlength="160"></label>
+        <label class="span-2 only-place">Lieu <small>(choisir dans la liste ou saisir une adresse)</small><input name="location" list="venue-options" placeholder="Maison Né, 25 rue Beccaria, 75012 Paris" maxlength="160"></label>
+        <label class="span-2 only-visio" hidden>Lien visio <small>(Zoom, Meet… — envoyé aux inscrits seulement ; peut être ajouté plus tard)</small><input name="meeting_url" type="url" maxlength="500" placeholder="https://meet.google.com/…"></label>
+        <label class="span-full">Description <small>(facultatif, affichée lors de la réservation)</small><textarea name="description" rows="3" maxlength="1000" placeholder="Thème du cours, niveau, matériel à prévoir…"></textarea></label>
         <datalist id="venue-options"></datalist>
+        <p class="muted span-full form-hint">Les ateliers sont payés à leur prix, sans tarif découverte ni carte 3 cours. Un prix à 0 € rend le cours gratuit (réservation sans paiement).</p>
         <button class="btn" type="submit">Créer</button>
+      </form>
+    </section>
+
+    <section id="decouvrir" class="admin-section">
+      <h2>Encart « À découvrir »</h2>
+      <p class="muted">Affiché sur l'accueil, à côté des prochains cours, pour mettre en valeur un cours, un atelier ou une annonce.</p>
+      <form id="highlight-form" class="form card form-grid">
+        <label class="check span-full"><input type="checkbox" name="enabled"> <span><b>Afficher l'encart sur l'accueil</b></span></label>
+        <label class="span-2">Cours ou atelier mis en avant <small>(le bouton mène à sa réservation)</small>
+          <select name="class_id"><option value="">— Aucun : annonce libre —</option></select>
+        </label>
+        <label>Petit titre<input name="eyebrow" maxlength="40" placeholder="À découvrir"></label>
+        <label class="span-2">Titre <small>(vide = titre du cours choisi)</small><input name="title" maxlength="100" placeholder="Atelier yoga et respiration"></label>
+        <label>Texte du bouton<input name="button_label" maxlength="40" placeholder="Réserver"></label>
+        <label class="span-full">Texte<textarea name="text" rows="2" maxlength="400" placeholder="Deux heures pour explorer la respiration et le relâchement…"></textarea></label>
+        <label class="span-2 hl-link">Lien du bouton <small>(annonce libre : page du site ou https://…)</small><input name="link_url" maxlength="500" placeholder="cours.html#ateliers"></label>
+        <div class="hl-photo span-full">
+          <div class="venue-photo" id="hl-photo"><span class="muted">Pas de photo</span></div>
+          <div class="form">
+            <label>Photo de fond <small>(facultatif)</small><input name="photo" type="file" accept="image/*"></label>
+            <button class="link-btn" type="button" id="hl-photo-delete" hidden>Retirer la photo</button>
+          </div>
+        </div>
+        <button class="btn" type="submit">Enregistrer l'encart</button>
       </form>
     </section>
 
@@ -91,12 +127,18 @@
         <button class="btn" type="submit">Enregistrer</button>
       </form>
     </section>
+
+    <section id="newsletter" class="admin-section">
+      <h2>Newsletter</h2>
+      <p class="muted">Les personnes inscrites via le formulaire du site. Copiez les adresses (en copie cachée) ou téléchargez le fichier pour les importer dans un outil d'emailing.</p>
+      <div id="subscribers"><p class="muted">Chargement…</p></div>
+    </section>
   </div>
 
   <div id="toast" class="toast" hidden role="status"></div>
 </main>
 
-<script src="assets/js/config.js?v=20261127b"></script>
-<script src="assets/js/admin.js?v=20261127b"></script>
+<script src="assets/js/config.js?v=20261212"></script>
+<script src="assets/js/admin.js?v=20261212"></script>
 </body>
 </html>

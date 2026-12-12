@@ -6,6 +6,8 @@ import { HttpError, json } from "./util";
 import { sendReviewRequests } from "./reviews";
 import { stripeWebhook } from "./webhook";
 import * as venues from "./venues";
+import * as highlight from "./highlight";
+import * as newsletter from "./newsletter";
 
 function corsHeaders(req: Request, env: Env): Record<string, string> {
   const origin = req.headers.get("origin") ?? "";
@@ -38,6 +40,10 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
   if (m === "POST" && (p = path.match(/^\/api\/bookings\/([\w-]+)\/cancel$/))) return pub.postCancel(env, p[1]!);
   if (m === "POST" && (p = path.match(/^\/api\/bookings\/([\w-]+)\/move$/))) return pub.postMove(req, env, ctx, p[1]!);
   if (m === "POST" && path === "/api/gifts") return pub.postGift(req, env);
+  if (m === "GET" && path === "/api/highlight") return highlight.getHighlight(req, env);
+  if (m === "GET" && path === "/api/highlight/photo") return highlight.getHighlightPhoto(env);
+  if (m === "POST" && path === "/api/newsletter") return newsletter.subscribe(req, env, ctx);
+  if (m === "POST" && path === "/api/newsletter/unsubscribe") return newsletter.unsubscribe(req, env);
   if (m === "POST" && path === "/api/stripe/webhook") return stripeWebhook(req, env, ctx);
 
   // --- Admin ---
@@ -47,7 +53,7 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
     if (m === "GET" && path === "/api/admin/classes") return admin.listClasses(url, env);
     if (m === "POST" && path === "/api/admin/classes") return admin.createClasses(req, env);
     if ((p = path.match(/^\/api\/admin\/classes\/(\d+)$/))) {
-      if (m === "PATCH") return admin.updateClass(req, env, Number(p[1]));
+      if (m === "PATCH") return admin.updateClass(req, env, ctx, Number(p[1]));
       if (m === "DELETE") return admin.deleteClass(env, Number(p[1]));
     }
     if (m === "POST" && (p = path.match(/^\/api\/admin\/classes\/(\d+)\/cancel$/))) return admin.cancelClass(env, Number(p[1]));
@@ -64,6 +70,14 @@ async function route(req: Request, env: Env, ctx: ExecutionContext): Promise<Res
       if (m === "PUT") return venues.putPhoto(req, env, Number(p[1]));
       if (m === "DELETE") return venues.deletePhoto(env, Number(p[1]));
     }
+    if (m === "GET" && path === "/api/admin/highlight") return highlight.adminGetHighlight(req, env);
+    if (m === "PUT" && path === "/api/admin/highlight") return highlight.putHighlight(req, env);
+    if (path === "/api/admin/highlight/photo") {
+      if (m === "PUT") return highlight.putHighlightPhoto(req, env);
+      if (m === "DELETE") return highlight.deleteHighlightPhoto(env);
+    }
+    if (m === "GET" && path === "/api/admin/newsletter") return newsletter.adminList(env);
+    if (m === "DELETE" && (p = path.match(/^\/api\/admin\/newsletter\/(\d+)$/))) return newsletter.adminRemove(env, Number(p[1]));
     if (m === "GET" && path === "/api/admin/cards") return admin.listCards(env);
     if (m === "POST" && path === "/api/admin/cards") return admin.addCard(req, env);
     if (m === "PATCH" && (p = path.match(/^\/api\/admin\/cards\/(\d+)$/))) return admin.updateCard(req, env, Number(p[1]));

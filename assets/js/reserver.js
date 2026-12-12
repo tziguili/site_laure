@@ -15,16 +15,19 @@
   const referralField = $("#referral-field");
   function syncDiscount(e) {
     const online = form.payment.value === "online";
-    discountBox.hidden = !online;
+    const atelier = selected && selected.kind === "atelier";
+    const base = selected ? selected.price : prices ? prices.online : 0;
+    // Ateliers : prix propre, sans tarif découverte ; cours gratuit : pas de réduction
+    discountBox.hidden = !online || atelier || base === 0;
     const boxes = [...form.querySelectorAll('input[name="discount"]')];
     if (e && e.target.name === "discount" && e.target.checked) boxes.forEach((b) => { if (b !== e.target) b.checked = false; });
-    const chosen = online ? boxes.find((b) => b.checked) : null;
+    const chosen = online && !discountBox.hidden ? boxes.find((b) => b.checked) : null;
     referralField.hidden = !(chosen && chosen.value === "referral");
     form.referral_email.required = !referralField.hidden;
     if (prices)
       $("#price-online").innerHTML = chosen
-        ? `<s>${esc(fmt.euros(prices.online))}</s> <b class="price-now">${esc(fmt.euros(prices.discovery))}</b> · tarif ${chosen.value === "referral" ? "parrainage" : "découverte"}`
-        : esc(fmt.euros(prices.online));
+        ? `<s>${esc(fmt.euros(base))}</s> <b class="price-now">${esc(fmt.euros(prices.discovery))}</b> · tarif ${chosen.value === "referral" ? "parrainage" : "découverte"}`
+        : base === 0 ? "Gratuit" : esc(fmt.euros(base));
   }
   form.addEventListener("change", syncDiscount);
   if (params.get("premier")) form.querySelector('input[name="discount"][value="first"]').checked = true;
@@ -53,8 +56,21 @@
     selected = cls;
     $("#selected-class").textContent = `${cls.title} — ${fmt.day(cls.starts_at)}, ${fmt.range(cls.starts_at, cls.duration_min)}`;
     const addr = $("#selected-address");
-    addr.textContent = LycCalendar.addressOf(cls.location);
+    addr.textContent = cls.visio ? "En visio : le lien de connexion vous est envoyé par email." : LycCalendar.addressOf(cls.location);
     addr.hidden = false;
+    const tags = $("#selected-tags");
+    tags.innerHTML = (cls.kind === "atelier" ? '<span class="pill">Atelier</span>' : "") + (cls.visio ? '<span class="pill">En visio</span>' : "");
+    tags.hidden = !tags.innerHTML;
+    const desc = $("#selected-desc");
+    desc.textContent = cls.description || "";
+    desc.hidden = !cls.description;
+    // Ateliers et cours gratuits : pas de carte 3 cours, paiement en ligne (ou inscription gratuite)
+    const cardOpt = form.querySelector('input[name="payment"][value="card"]');
+    const noCard = cls.kind === "atelier" || cls.price === 0;
+    cardOpt.closest("label").hidden = noCard;
+    if (noCard) form.querySelector('input[name="payment"][value="online"]').checked = true;
+    form.querySelector('input[name="payment"][value="online"]').nextElementSibling.querySelector("b").textContent = cls.price === 0 ? "Inscription gratuite" : "Payer en ligne";
+    syncDiscount();
     msg.hidden = true;
     form.hidden = false;
     if (window.matchMedia("(max-width: 880px)").matches) $("#booking-panel").scrollIntoView({ behavior: "smooth", block: "start" });
@@ -96,7 +112,7 @@
       form.hidden = true;
       showMsg(
         msg,
-        `<h3>C'est réservé !</h3><p>Rendez-vous ${esc(fmt.day(selected.starts_at))}, ${esc(fmt.range(selected.starts_at, selected.duration_min))}, ${esc(LycCalendar.addressOf(selected.location))}. 1 cours a été décompté de votre carte (il vous en reste ${res.creditsLeft}).</p><p>Un email de confirmation vient de vous être envoyé à <b>${esc(fd.get("email"))}</b>.</p>`,
+        `<h3>C'est réservé !</h3><p>Rendez-vous ${esc(fmt.day(selected.starts_at))}, ${esc(fmt.range(selected.starts_at, selected.duration_min))}, ${selected.visio ? "en visio" : esc(LycCalendar.addressOf(selected.location))}.${res.creditsLeft != null ? ` 1 cours a été décompté de votre carte (il vous en reste ${res.creditsLeft}).` : ""}</p><p>Un email de confirmation vient de vous être envoyé à <b>${esc(fd.get("email"))}</b>.</p>`,
         "ok",
       );
       calendar.reload();

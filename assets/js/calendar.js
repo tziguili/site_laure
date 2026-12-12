@@ -37,6 +37,7 @@
       <div class="cal-areas" role="group" aria-label="Lieu"></div>
       <div class="cal-grid" role="grid"></div>
       <ul class="cal-list" aria-label="Cours du mois"></ul>
+      <p class="cal-legend-tags" hidden><span><i></i>Cours</span><span><i class="is-atelier"></i>Atelier</span></p>
       <p class="cal-empty" hidden></p>`;
     const $ = (s) => root.querySelector(s);
 
@@ -90,9 +91,9 @@
           .map((c) => {
             const full = c.places_left === 0;
             const end = fmt.time(new Date(new Date(c.starts_at).getTime() + (c.duration_min || 60) * 60000).toISOString());
-            const label = `${c.title} · ${fmt.range(c.starts_at, c.duration_min)} · ${addressOf(c.location)}${full ? " · complet" : ""}`;
-            return `<button type="button" class="cal-class${full ? " is-full" : ""}${selected === c.id ? " is-selected" : ""}" data-id="${c.id}" ${full ? "disabled" : ""} aria-label="${esc(label)}" title="${esc(label)}">
-              <b>${esc(fmt.time(c.starts_at))}<span class="cal-dash"> – </span><span class="cal-end">${esc(end)}</span></b>${full ? `<span class="cal-class-info">Complet</span>` : ""}
+            const label = `${c.kind === "atelier" ? "Atelier · " : ""}${c.title} · ${fmt.range(c.starts_at, c.duration_min)} · ${c.visio ? "en visio" : addressOf(c.location)}${full ? " · complet" : ""}`;
+            return `<button type="button" class="cal-class${c.kind === "atelier" ? " is-atelier" : ""}${full ? " is-full" : ""}${selected === c.id ? " is-selected" : ""}" data-id="${c.id}" ${full ? "disabled" : ""} aria-label="${esc(label)}" title="${esc(label)}">
+              <b>${esc(fmt.time(c.starts_at))}<span class="cal-dash"> – </span><span class="cal-end">${esc(end)}</span></b>${full ? `<span class="cal-class-info">Complet</span>` : c.visio ? `<span class="cal-class-info">En visio</span>` : ""}
             </button>`;
           })
           .join("");
@@ -111,13 +112,15 @@
             <span class="cal-row-body">
               <b>${esc(fmt.range(c.starts_at, c.duration_min))}</b>
               <span>${esc(c.title)}</span>
-              <span class="cal-row-place">${esc(addressOf(c.location))}</span>
+              ${c.kind === "atelier" || c.visio ? `<span class="cal-row-tags">${c.kind === "atelier" ? '<span class="pill">Atelier</span>' : ""}${c.visio ? '<span class="pill">En visio</span>' : ""}</span>` : ""}
+              <span class="cal-row-place">${esc(c.visio ? "Lien envoyé par email" : addressOf(c.location))}</span>
             </span>
             <span class="cal-row-cta">${full ? "Complet" : `Réserver<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>`}</span>
           </button></li>`;
         })
         .join("");
 
+      $(".cal-legend-tags").hidden = !inMonth.some((c) => c.kind === "atelier");
       const empty = $(".cal-empty");
       empty.hidden = inMonth.length > 0 || !data;
       empty.textContent = "Aucun cours n'est encore programmé ce mois-ci. Essayez le mois suivant, ou écrivez-moi à contact@laureyogaclub.fr.";

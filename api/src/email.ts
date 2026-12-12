@@ -60,14 +60,24 @@ export interface BookingInfo {
   location: string;
   credits_left?: number | null;
   discount?: string | null;
+  visio?: number;
+  meeting_url?: string | null;
   referral_name?: string | null;
 }
 
 const discountNote = (b: BookingInfo) =>
   b.discount === "first" ? " (tarif découverte, premier cours)" : b.discount === "referral" ? ` (tarif parrainage : ${e(b.referral_name ?? "")})` : "";
 
+/** Lieu du cours, ou infos de connexion pour un cours en visio. */
+const placeLine = (b: BookingInfo, arrive = true) =>
+  b.visio
+    ? b.meeting_url
+      ? p(`💻 Cours en visio. Lien de connexion : <a href="${e(b.meeting_url)}" style="color:#484d75">${e(b.meeting_url)}</a><br>Connectez-vous quelques minutes avant le début, avec un tapis et un peu d'espace autour de vous.`)
+      : p(`💻 Cours en visio : vous recevrez le lien de connexion par email avant le cours. Il sera aussi affiché sur la page « Gérer ma réservation ».`)
+    : p(`📍 ${e(b.location)}<br>Pensez à arriver 5 minutes avant le début du cours.${arrive ? " Les tapis sont fournis." : ""}`);
+
 const paymentLine = (b: BookingInfo) => {
-  if (b.payment === "online") return `Payé en ligne : <b>${euros(b.amount_cents)}</b>${discountNote(b)}.`;
+  if (b.payment === "online") return b.amount_cents ? `Payé en ligne : <b>${euros(b.amount_cents)}</b>${discountNote(b)}.` : "Ce cours est offert.";
   if (b.payment === "card")
     return `Réglé avec votre carte${b.credits_left != null ? ` (il vous reste <b>${b.credits_left}</b> cours)` : ""}.`;
   return `À régler sur place (carte bancaire ou espèces) : <b>${euros(b.amount_cents)}</b>.`;
@@ -80,7 +90,7 @@ export function bookingConfirmedEmail(env: Env, b: BookingInfo, cancelHours: num
     html: layout(
       `C'est noté, ${e(b.name.split(" ")[0])} !`,
       p(`Votre place est réservée pour le <b>${e(b.title)}</b> du <b>${formatClassDate(b.starts_at)}</b>.`) +
-        p(`📍 ${e(b.location)}<br>Pensez à arriver 5 minutes avant le début du cours. Les tapis sont fournis.`) +
+        placeLine(b) +
         p(paymentLine(b)) +
         (b.discount === "first"
           ? p(`Vous venez avec la personne qui vous a fait découvrir les cours ? Elle peut maintenant réserver sa place au <b>tarif parrainage</b> pour ce même cours, en indiquant votre adresse email : <b>${e(b.email)}</b>.`)
@@ -221,7 +231,7 @@ export function bookingMovedEmail(env: Env, b: BookingInfo, oldStartsAt: string,
     html: layout(
       "Votre réservation est reportée",
       p(`C'est noté : votre place du ${formatClassDate(oldStartsAt)} est reportée au <b>${e(b.title)}</b> du <b>${formatClassDate(b.starts_at)}</b>.`) +
-        p(`📍 ${e(b.location)}<br>Pensez à arriver 5 minutes avant le début du cours.`) +
+        placeLine(b, false) +
         p(`Votre paiement reste le même. Vous pouvez encore annuler ou reporter jusqu'à ${cancelHours} h avant le cours :`) +
         btn(`${env.SITE_URL}/annulation.html?t=${encodeURIComponent(b.token)}`, "Gérer ma réservation") +
         p(`À très vite sur le tapis,<br>Laure`),
@@ -285,6 +295,38 @@ export function giftReceiptEmail(c: GiftCard): Mail {
       `Merci ${e(c.gift_from_name.split(" ")[0])} !`,
       p(`Votre carte cadeau (<b>${giftWhat(c)}</b>, ${euros(c.amount_cents)}) vient d'être envoyée à <b>${e(c.name)}</b> (${e(c.email)}). Elle est valable jusqu'au ${longDate(c.expires_at)}.`) +
         p(`À bientôt,<br>Laure`),
+    ),
+  };
+}
+
+/** Lien visio ajouté ou modifié par Laure → inscrits du cours. */
+export function visioLinkEmail(env: Env, b: BookingInfo): Mail {
+  return {
+    to: b.email,
+    subject: `Lien de connexion — ${formatClassDate(b.starts_at)}`,
+    html: layout(
+      `Votre cours en visio, ${e(b.name.split(" ")[0])}`,
+      p(`Voici le lien pour rejoindre le <b>${e(b.title)}</b> du <b>${formatClassDate(b.starts_at)}</b> :`) +
+        btn(b.meeting_url ?? "", "Rejoindre le cours") +
+        p(`<small>${e(b.meeting_url ?? "")}</small>`) +
+        p(`Connectez-vous quelques minutes avant le début, avec un tapis et un peu d'espace autour de vous. Ce lien reste disponible sur la page « Gérer ma réservation » :`) +
+        btn(`${env.SITE_URL}/annulation.html?t=${encodeURIComponent(b.token)}`, "Gérer ma réservation") +
+        p(`À tout à l'heure,<br>Laure`),
+    ),
+  };
+}
+
+/** Inscription à la newsletter → confirmation avec lien de désinscription. */
+export function newsletterWelcomeEmail(env: Env, email: string, token: string): Mail {
+  return {
+    to: email,
+    subject: "Bienvenue dans la newsletter de Laure Yoga Club",
+    html: layout(
+      "Merci pour votre inscription !",
+      p(`Vous recevrez les nouvelles du Laure Yoga Club : prochains cours, ateliers, événements et petites attentions.`) +
+        btn(`${env.SITE_URL}/planning.html`, "Voir les prochains cours") +
+        p(`À très vite,<br>Laure`) +
+        `<p style="margin:18px 0 0;font-size:12px;color:#6b6878">Vous ne souhaitez plus recevoir ces emails ? <a href="${e(`${env.SITE_URL}/desinscription.html?t=${encodeURIComponent(token)}`)}" style="color:#6b6878">Se désinscrire</a>.</p>`,
     ),
   };
 }

@@ -1,5 +1,6 @@
 // Routes d'administration (Laure) — protégées par mot de passe.
-import { ACTIVE_BOOKING, cancelBooking, createBooking, getClass, type Payment } from "./bookings";
+import { ACTIVE_BOOKING, bookingInfo, cancelBooking, createBooking, getClass, type ClassRow, type Payment } from "./bookings";
+import { sendEmail, visioLinkEmail } from "./email";
 import { config, type Env } from "./env";
 import { HttpError, cleanEmail, cleanInt, cleanIsoDate, cleanText, hmacHex, json, nowIso, readJson, safeEqual } from "./util";
 
@@ -47,19 +48,62 @@ export async function listClasses(url: URL, env: Env): Promise<Response> {
   }
   return json({
     default_capacity: config(env).defaultCapacity,
+    default_price: config(env).priceOnline,
     classes: (classes.results as { id: number }[]).map((c) => ({ ...c, bookings: byClass.get(c.id) ?? [] })),
   });
 }
 
-/** POST /api/admin/classes — { starts_at, duration_min?, capacity?, title?, location?, repeat_weeks? } */
+const VISIO_LOCATION = "En ligne (visio)";
+const DEFAULT_LOCATION = "Maison Né, 25 rue Beccaria, 75012 Paris";
+
+function cleanUrl(v: unknown, field: string): string {
+  const s = cleanText(v, field, 500, false);
+  if (!s) return "";
+  let u: URL;
+  try {
+    u = new URL(s);
+  } catch {
+    throw new HttpError(400, `Le champ « ${field} » n'est pas une adresse web valide.`);
+  }
+  if (u.protocol !== "https:") throw new HttpError(400, `Le champ « ${field} » doit commencer par https://`);
+  return u.toString();
+}
+
+/** Prix en centimes ; "" / null = tarif normal. */
+function cleanPrice(v: unknown): number | null {
+  if (v === undefined || v === null || v === "") return null;
+  return cleanInt(v, "prix", 0, 100_000);
+}
+
+type ClassFields = Pick<ClassRow, "title" | "location" | "kind" | "visio" | "meeting_url" | "description" | "price_cents">;
+
+/** Champs descriptifs d'un cours (création et modification) ; `prev` = valeurs actuelles pour un PATCH partiel. */
+function cleanClassFields(body: Record<string, unknown>, prev?: ClassFields): ClassFields {
+  const has = (k: string) => body[k] !== undefined;
+  const kind = has("kind") ? (body.kind === "atelier" ? "atelier" : "cours") : prev?.kind ?? "cours";
+  const visio = has("visio") ? (body.visio ? 1 : 0) : prev?.visio ?? 0;
+  let location = has("location") ? cleanText(body.location, "lieu", 160, false) : prev?.location ?? "";
+  if (visio && (!location || location === DEFAULT_LOCATION)) location = VISIO_LOCATION;
+  if (!visio && (!location || location === VISIO_LOCATION)) location = DEFAULT_LOCATION;
+  return {
+    kind,
+    visio,
+    location,
+    title: (has("title") ? cleanText(body.title, "titre", 80, false) : prev?.title) || (kind === "atelier" ? "Atelier de yoga" : "Cours de yoga"),
+    description: has("description") ? String(body.description ?? "").trim().replace(/\r\n/g, "\n").slice(0, 1000) : prev?.description ?? "",
+    meeting_url: visio ? (has("meeting_url") ? cleanUrl(body.meeting_url, "lien visio") || null : prev?.meeting_url ?? null) : null,
+    price_cents: has("price_cents") ? cleanPrice(body.price_cents) : prev?.price_cents ?? null,
+  };
+}
+
+/** POST /api/admin/classes — { starts_at, duration_min?, capacity?, repeat_weeks?, title?, location?, kind?, visio?, meeting_url?, description?, price_cents? } */
 export async function createClasses(req: Request, env: Env): Promise<Response> {
   const body = await readJson(req);
   const start = new Date(cleanIsoDate(body.starts_at, "date"));
   const weeks = body.repeat_weeks ? cleanInt(body.repeat_weeks, "répétition", 1, 52) : 1;
   const capacity = body.capacity ? cleanInt(body.capacity, "places", 1, 100) : config(env).defaultCapacity;
   const duration = body.duration_min ? cleanInt(body.duration_min, "durée", 15, 300) : 60;
-  const title = cleanText(body.title, "titre", 80, false) || "Cours de yoga";
-  const location = cleanText(body.location, "lieu", 160, false) || "Maison Né, 25 rue Beccaria, 75012 Paris";
+  const f = cleanClassFields(body);
   const now = nowIso();
 
   const stmts = [];
@@ -68,8 +112,9 @@ export async function createClasses(req: Request, env: Env): Promise<Response> {
     const d = addWeeksParis(start, i);
     stmts.push(
       env.DB.prepare(
-        "INSERT INTO classes (starts_at, duration_min, title, location, capacity, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-      ).bind(d.toISOString(), duration, title, location, capacity, now),
+        `INSERT INTO classes (starts_at, duration_min, title, location, capacity, created_at, kind, visio, meeting_url, description, price_cents)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ).bind(d.toISOString(), duration, f.title, f.location, capacity, now, f.kind, f.visio, f.meeting_url, f.description, f.price_cents),
     );
   }
   await env.DB.batch(stmts);
@@ -87,22 +132,40 @@ function addWeeksParis(start: Date, weeks: number): Date {
   return new Date(naive.getTime() + (offset(start) - offset(naive)) * 3_600_000);
 }
 
-/** PATCH /api/admin/classes/:id — { capacity?, title?, location?, starts_at?, duration_min? } */
-export async function updateClass(req: Request, env: Env, id: number): Promise<Response> {
+/** PATCH /api/admin/classes/:id — { capacity?, starts_at?, duration_min?, title?, location?, kind?, visio?, meeting_url?, description?, price_cents? } */
+export async function updateClass(req: Request, env: Env, ctx: ExecutionContext, id: number): Promise<Response> {
   const cls = await getClass(env.DB, id);
   if (!cls) throw new HttpError(404, "Cours introuvable.");
   const body = await readJson(req);
+  const f = cleanClassFields(body, cls);
   const next = {
+    ...f,
     capacity: body.capacity !== undefined ? cleanInt(body.capacity, "places", 1, 100) : cls.capacity,
-    title: body.title !== undefined ? cleanText(body.title, "titre", 80) : cls.title,
-    location: body.location !== undefined ? cleanText(body.location, "lieu", 160) : cls.location,
     starts_at: body.starts_at !== undefined ? cleanIsoDate(body.starts_at, "date") : cls.starts_at,
     duration_min: body.duration_min !== undefined ? cleanInt(body.duration_min, "durée", 15, 300) : cls.duration_min,
   };
-  await env.DB.prepare("UPDATE classes SET capacity = ?, title = ?, location = ?, starts_at = ?, duration_min = ? WHERE id = ?")
-    .bind(next.capacity, next.title, next.location, next.starts_at, next.duration_min, id)
+  await env.DB.prepare(
+    `UPDATE classes SET capacity = ?, title = ?, location = ?, starts_at = ?, duration_min = ?,
+            kind = ?, visio = ?, meeting_url = ?, description = ?, price_cents = ? WHERE id = ?`,
+  )
+    .bind(next.capacity, next.title, next.location, next.starts_at, next.duration_min, next.kind, next.visio, next.meeting_url, next.description, next.price_cents, id)
     .run();
-  return json({ ok: true });
+
+  // Nouveau lien visio : envoyé aux inscrits d'un cours à venir.
+  let notified = 0;
+  if (next.visio && next.meeting_url && next.meeting_url !== cls.meeting_url && !cls.cancelled && next.starts_at > nowIso()) {
+    const { results } = await env.DB.prepare("SELECT id FROM bookings WHERE class_id = ? AND status = 'confirmed'").bind(id).all<{ id: number }>();
+    notified = results.length;
+    ctx.waitUntil(
+      (async () => {
+        for (const r of results) {
+          const b = await bookingInfo(env.DB, r.id);
+          if (b) await sendEmail(env, visioLinkEmail(env, b));
+        }
+      })(),
+    );
+  }
+  return json({ ok: true, notified });
 }
 
 /** POST /api/admin/classes/:id/cancel — annule le cours, rembourse et prévient les inscrits. */

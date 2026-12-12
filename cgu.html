@@ -20,8 +20,8 @@
   <link rel="icon" href="assets/img/lune.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/fraunces-normal-latin-c8e588.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/lora-normal-latin-ecda3b.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="assets/css/fonts.css?v=20261127b">
-  <link rel="stylesheet" href="assets/css/style.css?v=20261127b">
+  <link rel="stylesheet" href="assets/css/fonts.css?v=20261212">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261212">
   <script>document.documentElement.classList.add("js")</script>
 </head>
 <body>
@@ -81,6 +81,14 @@
       <div>
         <a class="logo" href="index.html" aria-label="Laure Yoga Club — accueil"><b>LAURE</b><span>Yoga Club</span></a>
         <p>Cours de yoga inclusifs à Paris.</p>
+        <form class="newsletter-form" novalidate aria-label="Inscription à la newsletter">
+          <label class="sr-only" for="nl-email">Votre email</label>
+          <input id="nl-email" name="email" type="email" required autocomplete="email" maxlength="200" placeholder="Votre email">
+          <input name="hp_check" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true" hidden>
+          <button class="btn" type="submit">S'inscrire</button>
+        </form>
+        <p class="newsletter-note">Newsletter : prochains cours, ateliers et événements. Désinscription en un clic, voir la <a href="confidentialite.html">politique de confidentialité</a>.</p>
+        <p class="newsletter-msg" role="status" hidden></p>
       </div>
       <div>
         <h4>Contact</h4>
@@ -104,6 +112,8 @@
   </div>
 </footer>
 
-<script src="assets/js/main.js?v=20261127b"></script>
+<script src="assets/js/main.js?v=20261212"></script>
+<script src="assets/js/config.js?v=20261212"></script>
+<script src="assets/js/newsletter.js?v=20261212"></script>
 </body>
 </html>

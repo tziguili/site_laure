@@ -52,10 +52,7 @@ export async function listVenues(req: Request, env: Env): Promise<Response> {
 export async function getPhoto(env: Env, id: number): Promise<Response> {
   const row = await env.DB.prepare("SELECT type, data FROM venue_photos WHERE venue_id = ?").bind(id).first<{ type: string; data: ArrayBuffer | number[] }>();
   if (!row) throw new HttpError(404, "Photo introuvable.");
-  const bytes = row.data instanceof ArrayBuffer ? new Uint8Array(row.data) : new Uint8Array(row.data);
-  return new Response(bytes, {
-    headers: { "content-type": row.type, "cache-control": "public, max-age=31536000, immutable" },
-  });
+  return photoResponse(row);
 }
 
 function cleanMapsUrl(v: unknown): string {
@@ -117,13 +114,25 @@ export async function deleteVenue(env: Env, id: number): Promise<Response> {
   return json({ ok: true });
 }
 
-/** PUT /api/admin/venues/:id/photo — corps = l'image (redimensionnée par l'admin). */
-export async function putPhoto(req: Request, env: Env, id: number): Promise<Response> {
+/** Lit et vérifie une photo envoyée en corps de requête (redimensionnée par l'admin). */
+export async function readPhoto(req: Request): Promise<{ type: string; data: ArrayBuffer }> {
   const type = (req.headers.get("content-type") ?? "").split(";")[0]!.trim().toLowerCase();
   if (!PHOTO_TYPES.includes(type)) throw new HttpError(400, "Format de photo non pris en charge (JPEG, WebP ou PNG).");
   const data = await req.arrayBuffer();
   if (!data.byteLength) throw new HttpError(400, "Photo vide.");
   if (data.byteLength > PHOTO_MAX_BYTES) throw new HttpError(413, "Photo trop lourde (1,5 Mo maximum).");
+  return { type, data };
+}
+
+/** Réponse image avec cache long (l'URL change à chaque nouvelle photo). */
+export function photoResponse(row: { type: string; data: ArrayBuffer | number[] }): Response {
+  const bytes = row.data instanceof ArrayBuffer ? new Uint8Array(row.data) : new Uint8Array(row.data);
+  return new Response(bytes, { headers: { "content-type": row.type, "cache-control": "public, max-age=31536000, immutable" } });
+}
+
+/** PUT /api/admin/venues/:id/photo — corps = l'image (redimensionnée par l'admin). */
+export async function putPhoto(req: Request, env: Env, id: number): Promise<Response> {
+  const { type, data } = await readPhoto(req);
   const exists = await env.DB.prepare("SELECT 1 FROM venues WHERE id = ?").bind(id).first();
   if (!exists) throw new HttpError(404, "Lieu introuvable.");
   await env.DB.batch([

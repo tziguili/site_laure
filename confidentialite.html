@@ -20,8 +20,8 @@
   <link rel="icon" href="assets/img/lune.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/fraunces-normal-latin-c8e588.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/lora-normal-latin-ecda3b.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="assets/css/fonts.css?v=20261127b">
-  <link rel="stylesheet" href="assets/css/style.css?v=20261127b">
+  <link rel="stylesheet" href="assets/css/fonts.css?v=20261212">
+  <link rel="stylesheet" href="assets/css/style.css?v=20261212">
   <script>document.documentElement.classList.add("js")</script>
 </head>
 <body>
@@ -54,7 +54,7 @@
 <section class="section section--legal">
   <div class="wrap legal">
 
-<p class="legal-date">En vigueur au 21 novembre 2026.</p>
+<p class="legal-date">En vigueur au 12 décembre 2026.</p>
 <h2>Responsable du traitement</h2>
 <p>Laure Gomes — Laure Yoga Club (voir les <a href="mentions-legales.html">mentions légales</a>). Contact : <a href="mailto:contact@laureyogaclub.fr">contact@laureyogaclub.fr</a>.</p>
 
@@ -63,11 +63,12 @@
   <li><b>Réservation d'un cours ou achat d'une carte</b> : nom, email, téléphone (facultatif) — pour gérer votre réservation, vous envoyer la confirmation et les informations utiles (annulation, changement), et appliquer le tarif découverte. Base légale : exécution du contrat.</li>
   <li><b>Demande d'avis</b> : le lendemain de votre premier cours, un seul email vous invite à laisser un avis sur Google, si vous le souhaitez. Il n'est envoyé qu'une fois par adresse email. Base légale : intérêt légitime (connaître la satisfaction des élèves et faire connaître les cours).</li>
   <li><b>Demande de cours particulier ou de devis entreprise</b> : nom, entreprise, email, téléphone, message — pour vous répondre. Base légale : mesures précontractuelles à votre demande.</li>
+  <li><b>Newsletter</b> : votre adresse email, si vous vous inscrivez via le formulaire du site — pour vous envoyer les nouvelles du Laure Yoga Club (prochains cours, ateliers, événements). Base légale : votre consentement. Chaque email contient un lien de désinscription ; l'adresse est alors supprimée de la liste.</li>
   <li><b>Paiement</b> : réalisé directement auprès de Stripe ; Laure Yoga Club ne reçoit ni ne conserve vos données bancaires.</li>
 </ul>
 
 <h2>Durée de conservation</h2>
-<p>Les données de réservation sont conservées pendant 3 ans après votre dernier cours, puis supprimées ; les pièces comptables sont conservées 10 ans conformément à la loi. Les demandes de contact sans suite sont supprimées au bout de 3 ans.</p>
+<p>Les données de réservation sont conservées pendant 3 ans après votre dernier cours, puis supprimées ; les pièces comptables sont conservées 10 ans conformément à la loi. Les demandes de contact sans suite sont supprimées au bout de 3 ans. Les adresses inscrites à la newsletter sont conservées jusqu'à la désinscription.</p>
 
 <h2>Destinataires et sous-traitants</h2>
 <p>Vos données sont destinées uniquement à Laure Yoga Club. Elles sont hébergées ou traitées par les prestataires suivants : Cloudflare (réservations et base de données), Stripe (paiement), Resend (envoi des emails), GitHub (hébergement du site). Les polices de caractères sont hébergées sur le site lui-même : aucune donnée n'est transmise à Google à ce titre. Certains de ces prestataires sont situés aux États-Unis ; les transferts sont encadrés par des clauses contractuelles types de la Commission européenne ou le cadre de protection des données UE–États-Unis.</p>
@@ -89,6 +90,14 @@
       <div>
         <a class="logo" href="index.html" aria-label="Laure Yoga Club — accueil"><b>LAURE</b><span>Yoga Club</span></a>
         <p>Cours de yoga inclusifs à Paris.</p>
+        <form class="newsletter-form" novalidate aria-label="Inscription à la newsletter">
+          <label class="sr-only" for="nl-email">Votre email</label>
+          <input id="nl-email" name="email" type="email" required autocomplete="email" maxlength="200" placeholder="Votre email">
+          <input name="hp_check" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true" hidden>
+          <button class="btn" type="submit">S'inscrire</button>
+        </form>
+        <p class="newsletter-note">Newsletter : prochains cours, ateliers et événements. Désinscription en un clic, voir la <a href="confidentialite.html">politique de confidentialité</a>.</p>
+        <p class="newsletter-msg" role="status" hidden></p>
       </div>
       <div>
         <h4>Contact</h4>
@@ -112,6 +121,8 @@
   </div>
 </footer>
 
-<script src="assets/js/main.js?v=20261127b"></script>
+<script src="assets/js/main.js?v=20261212"></script>
+<script src="assets/js/config.js?v=20261212"></script>
+<script src="assets/js/newsletter.js?v=20261212"></script>
 </body>
 </html>

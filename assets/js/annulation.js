@@ -25,7 +25,13 @@
   const addressOf = (loc) => (window.LycCalendar ? LycCalendar.addressOf(loc) : loc);
   const showBooking = () => {
     title.textContent = `${b.title}, ${whenOf(b.starts_at)}`;
-    text.textContent = addressOf(b.location);
+    text.textContent = b.visio ? "Cours en visio" : addressOf(b.location);
+    // Cours en visio : lien de connexion (donné seulement pour une réservation confirmée)
+    const box = $("visio-box");
+    box.hidden = !b.visio || b.status !== "confirmed";
+    box.innerHTML = b.meeting_url
+      ? `<p>Connectez-vous quelques minutes avant le début, avec un tapis et un peu d'espace autour de vous.</p><a class="btn" href="${esc(b.meeting_url)}" target="_blank" rel="noopener">Rejoindre le cours en visio</a>`
+      : `<p>Le lien de connexion vous sera envoyé par email avant le cours, et affiché ici.</p>`;
   };
   if (b.status === "cancelled") {
     title.textContent = "Réservation annulée";
@@ -97,7 +103,7 @@
     okBtn.textContent = "Un instant…";
     try {
       const r = await api(`${path}/move`, { method: "POST", body: { class_id: target.id } });
-      b = { ...b, starts_at: r.starts_at, title: r.title, location: r.location, class_id: target.id };
+      b = await api(path).catch(() => ({ ...b, starts_at: r.starts_at, title: r.title, location: r.location, class_id: target.id }));
       showBooking();
       $("move-confirm").hidden = true;
       $("move-calendar").hidden = true;

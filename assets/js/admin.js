@@ -70,11 +70,16 @@
         </tr>`,
       )
       .join("");
+    const tags =
+      (c.kind === "atelier" ? '<span class="tag tag--atelier">Atelier</span> ' : "") +
+      (c.visio ? `<span class="tag tag--visio">Visio</span>${c.meeting_url ? "" : ' <span class="tag tag--warn">lien visio à ajouter</span>'} ` : "") +
+      (c.price_cents != null ? `<span class="tag">${c.price_cents ? fmt.euros(c.price_cents) : "gratuit"}</span>` : "");
     return `<article class="admin-class${c.cancelled ? " is-cancelled" : ""}${past ? " is-past" : ""}">
       <header>
         <div>
           <h3>${esc(fmt.day(c.starts_at))} · ${esc(fmt.time(c.starts_at))}</h3>
-          <p>${esc(c.title)} · ${esc(c.duration_min)} min · ${esc(c.location)}</p>
+          <p>${tags}${esc(c.title)} · ${esc(c.duration_min)} min · ${esc(c.visio ? "En visio" : c.location)}</p>
+          ${c.description ? `<p class="admin-desc">${esc(c.description)}</p>` : ""}
         </div>
         <div class="admin-class-count">${c.cancelled ? "Annulé" : `<b>${confirmed.length}</b> / ${c.capacity}${pending.length ? ` <small>(+${pending.length} en paiement)</small>` : ""}`}</div>
       </header>
@@ -83,16 +88,23 @@
           ? ""
           : `${rows ? `<div class="table-wrap"><table>${rows}</table></div>` : `<p class="muted">Personne d'inscrit pour l'instant.</p>`}
       <details class="admin-tools">
-        <summary>Ajouter une personne · modifier · annuler le cours</summary>
+        <summary>Ajouter une personne · modifier le cours · annuler</summary>
         <form class="inline-form" data-add-booking="${c.id}">
           <input name="name" placeholder="Prénom et nom" required>
           <input name="email" type="email" placeholder="Email" required>
           <select name="payment"><option value="on_site">Sur place</option><option value="card">Carte</option></select>
           <button class="btn btn--small" type="submit">Ajouter</button>
         </form>
-        <form class="inline-form" data-capacity="${c.id}">
-          <label>Places <input name="capacity" type="number" min="1" max="100" value="${c.capacity}"></label>
-          <button class="btn btn--small btn--ghost" type="submit">Enregistrer</button>
+        <form class="form form-grid class-edit" data-edit-class="${c.id}">
+          <label>Titre<input name="title" maxlength="80" value="${esc(c.title)}"></label>
+          <label>Type<select name="kind"><option value="cours">Cours</option><option value="atelier"${c.kind === "atelier" ? " selected" : ""}>Atelier</option></select></label>
+          <label>Format<select name="visio"><option value="0">Sur place</option><option value="1"${c.visio ? " selected" : ""}>En visio</option></select></label>
+          <label><span>Prix en ligne (€) <small>(vide = ${esc(fmt.euros(defaultPrice))})</small></span><input name="price" type="number" min="0" max="1000" step="0.5" value="${c.price_cents != null ? c.price_cents / 100 : ""}"></label>
+          <label>Places<input name="capacity" type="number" min="1" max="100" value="${c.capacity}"></label>
+          <label class="span-2 only-place"${c.visio ? " hidden" : ""}>Lieu<input name="location" list="venue-options" maxlength="160" value="${esc(c.visio ? "" : c.location)}"></label>
+          <label class="span-2 only-visio"${c.visio ? "" : " hidden"}>Lien visio <small>(envoyé par email aux inscrits dès qu'il est ajouté ou modifié)</small><input name="meeting_url" type="url" maxlength="500" value="${esc(c.meeting_url || "")}" placeholder="https://meet.google.com/…"></label>
+          <label class="span-full">Description<textarea name="description" rows="2" maxlength="1000">${esc(c.description || "")}</textarea></label>
+          <button class="btn btn--small btn--ghost" type="submit">Enregistrer les modifications</button>
         </form>
         <p class="danger-zone">
           ${c.bookings.length ? "" : `<button class="link-btn" data-delete-class="${c.id}">Supprimer ce cours</button> · `}
@@ -103,11 +115,37 @@
     </article>`;
   }
 
+  let defaultPrice = 1700;
+  let upcoming = []; // cours à venir (pour l'encart « À découvrir »)
+
+  // Champs « lieu » / « lien visio » selon le format choisi
+  const syncFormat = (form) => {
+    const visio = form.visio && form.visio.value === "1";
+    form.querySelectorAll(".only-visio").forEach((el) => (el.hidden = !visio));
+    form.querySelectorAll(".only-place").forEach((el) => (el.hidden = visio));
+  };
+  document.addEventListener("change", (e) => { if (e.target.name === "visio" && e.target.form) syncFormat(e.target.form); });
+
+  /** Corps commun création / modification d'un cours */
+  const classBody = (fd) => ({
+    title: fd.title,
+    kind: fd.kind,
+    visio: fd.visio === "1",
+    price_cents: fd.price === "" || fd.price === undefined ? null : Math.round(Number(fd.price) * 100),
+    location: fd.visio === "1" ? "" : fd.location,
+    meeting_url: fd.visio === "1" ? fd.meeting_url : "",
+    description: fd.description,
+  });
+
   async function loadClasses() {
     const box = $("#classes");
     try {
       const r = await call("/admin/classes");
       $("#new-capacity").placeholder = r.default_capacity;
+      defaultPrice = r.default_price || defaultPrice;
+      document.querySelectorAll(".default-price").forEach((el) => (el.textContent = fmt.euros(defaultPrice)));
+      upcoming = r.classes.filter((c) => !c.cancelled && new Date(c.starts_at) > new Date());
+      fillHighlightClasses();
       box.innerHTML = r.classes.length ? r.classes.map(classHtml).join("") : `<p class="muted">Aucun cours programmé. Créez-en ci-dessous.</p>`;
     } catch (err) {
       box.innerHTML = `<p class="form-msg form-msg--error">${esc(err.message)}</p>`;
@@ -181,9 +219,9 @@
         await call("/admin/bookings", { method: "POST", body: { ...fd, class_id: Number(f.dataset.addBooking) } });
         toast(`${fd.name} est inscrit·e.`);
         loadCards();
-      } else if (f.dataset.capacity) {
-        await call(`/admin/classes/${f.dataset.capacity}`, { method: "PATCH", body: { capacity: Number(fd.capacity) } });
-        toast("Nombre de places mis à jour.");
+      } else if (f.dataset.editClass) {
+        const r = await call(`/admin/classes/${f.dataset.editClass}`, { method: "PATCH", body: { ...classBody(fd), capacity: Number(fd.capacity) } });
+        toast(r.notified ? `Cours mis à jour. Le lien visio a été envoyé à ${r.notified} inscrit·e·s.` : "Cours mis à jour.");
       }
       loadClasses();
     } catch (err) { toast(err.message, "error"); }
@@ -204,12 +242,12 @@
           duration_min: Number(fd.duration) || undefined,
           capacity: Number(fd.capacity) || undefined,
           repeat_weeks: Number(fd.repeat) || 1,
-          title: fd.title,
-          location: fd.location,
+          ...classBody(fd),
         },
       });
       toast(r.created > 1 ? `${r.created} cours créés.` : "Cours créé.");
       loadClasses();
+      loadHighlight();
     } catch (err) { toast(err.message, "error"); }
   });
 
@@ -236,11 +274,11 @@
     throw new Error("Photo trop lourde, même réduite.");
   }
 
-  async function uploadPhoto(id, file) {
+  async function uploadPhoto(id, file, path = `/admin/venues/${id}/photo`) {
     const blob = await resizePhoto(file);
     let res;
     try {
-      res = await fetch(`${window.API_BASE}/admin/venues/${id}/photo`, {
+      res = await fetch(`${window.API_BASE}${path}`, {
         method: "PUT",
         headers: { authorization: `Bearer ${token}`, "content-type": "image/jpeg" },
         body: blob,
@@ -341,6 +379,120 @@
     finally { btn.disabled = false; }
   });
 
+  // ---------- Encart « À découvrir » ----------
+  const hlForm = $("#highlight-form");
+  let hlClassId = null;
+
+  function fillHighlightClasses() {
+    const sel = hlForm.class_id;
+    const keep = hlClassId ? String(hlClassId) : sel.value;
+    sel.innerHTML = `<option value="">— Aucun : annonce libre —</option>` +
+      upcoming.map((c) => `<option value="${c.id}">${esc(`${fmt.day(c.starts_at)} · ${fmt.time(c.starts_at)} — ${c.title}${c.kind === "atelier" ? " (atelier)" : ""}${c.visio ? " (visio)" : ""}`)}</option>`).join("");
+    if (keep && !upcoming.some((c) => String(c.id) === keep)) sel.insertAdjacentHTML("beforeend", `<option value="${esc(keep)}">Cours passé ou annulé (n'est plus affiché)</option>`);
+    sel.value = keep || "";
+    syncHighlight();
+  }
+  const syncHighlight = () => { hlForm.querySelector(".hl-link").hidden = !!hlForm.class_id.value; };
+  hlForm.class_id.addEventListener("change", syncHighlight);
+
+  async function loadHighlight() {
+    try {
+      const { highlight: h } = await call("/admin/highlight");
+      hlClassId = h.class_id;
+      hlForm.enabled.checked = !!h.enabled;
+      hlForm.eyebrow.value = h.eyebrow || "";
+      hlForm.title.value = h.title || "";
+      hlForm.text.value = h.text || "";
+      hlForm.button_label.value = h.button_label || "";
+      hlForm.link_url.value = h.link_url || "";
+      fillHighlightClasses();
+      $("#hl-photo").innerHTML = h.photo_url ? `<img src="${esc(h.photo_url)}" alt="Photo de fond de l'encart">` : `<span class="muted">Pas de photo</span>`;
+      $("#hl-photo-delete").hidden = !h.photo_url;
+    } catch (err) { toast(err.message, "error"); }
+  }
+
+  hlForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const fd = new FormData(hlForm);
+    const btn = hlForm.querySelector("button[type=submit]");
+    const file = fd.get("photo");
+    btn.disabled = true;
+    try {
+      await call("/admin/highlight", {
+        method: "PUT",
+        body: {
+          enabled: hlForm.enabled.checked,
+          class_id: fd.get("class_id") ? Number(fd.get("class_id")) : null,
+          eyebrow: fd.get("eyebrow"), title: fd.get("title"), text: fd.get("text"),
+          button_label: fd.get("button_label"), link_url: fd.get("class_id") ? "" : fd.get("link_url"),
+        },
+      });
+      if (file && file.size) await uploadPhoto(null, file, "/admin/highlight/photo");
+      hlForm.photo.value = "";
+      toast(hlForm.enabled.checked ? "Encart enregistré et affiché sur l'accueil." : "Encart enregistré (masqué sur l'accueil).");
+      loadHighlight();
+    } catch (err) { toast(err.message, "error"); }
+    finally { btn.disabled = false; }
+  });
+
+  $("#hl-photo-delete").addEventListener("click", (e) => {
+    confirmAction(e.target, "Cliquez encore pour retirer la photo", async () => {
+      try {
+        await call("/admin/highlight/photo", { method: "DELETE" });
+        toast("Photo retirée.");
+        loadHighlight();
+      } catch (err) { toast(err.message, "error"); }
+    });
+  });
+
+  // ---------- Newsletter ----------
+  let subscribers = [];
+  async function loadSubscribers() {
+    const box = $("#subscribers");
+    try {
+      ({ subscribers } = await call("/admin/newsletter"));
+      box.innerHTML = subscribers.length
+        ? `<p><b>${subscribers.length}</b> inscrit·e·s ·
+             <button class="link-btn" type="button" data-nl-copy>Copier les adresses</button> ·
+             <button class="link-btn" type="button" data-nl-csv>Télécharger (CSV)</button></p>
+           <div class="table-wrap"><table>
+             <tr><th>Email</th><th>Inscription</th><th></th></tr>
+             ${subscribers.map((s) => `<tr><td>${esc(s.email)}</td><td>${new Date(s.created_at).toLocaleDateString("fr-FR")}</td>
+               <td><button class="link-btn" type="button" data-nl-remove="${s.id}">Retirer</button></td></tr>`).join("")}
+           </table></div>`
+        : `<p class="muted">Personne n'est encore inscrit.</p>`;
+    } catch (err) {
+      box.innerHTML = `<p class="form-msg form-msg--error">${esc(err.message)}</p>`;
+    }
+  }
+
+  $("#subscribers").addEventListener("click", async (e) => {
+    const t = e.target;
+    if (t.dataset.nlCopy !== undefined) {
+      try {
+        await navigator.clipboard.writeText(subscribers.map((s) => s.email).join(", "));
+        toast("Adresses copiées : collez-les en « Cci » de votre email.");
+      } catch { toast("Copie impossible dans ce navigateur : utilisez le fichier CSV.", "error"); }
+    }
+    if (t.dataset.nlCsv !== undefined) {
+      const csv = "email,inscription\n" + subscribers.map((s) => `${s.email},${s.created_at.slice(0, 10)}`).join("\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+      a.download = `newsletter-laure-yoga-club-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+    if (t.dataset.nlRemove) {
+      confirmAction(t, "Cliquez encore pour retirer", async () => {
+        try {
+          await call(`/admin/newsletter/${t.dataset.nlRemove}`, { method: "DELETE" });
+          toast("Adresse retirée de la newsletter.");
+          loadSubscribers();
+        } catch (err) { toast(err.message, "error"); }
+      });
+    }
+  });
+
   // ---------- Cartes ----------
   async function loadCards() {
     const box = $("#cards");
@@ -396,6 +548,8 @@
     loadClasses();
     loadVenues();
     loadCards();
+    loadHighlight();
+    loadSubscribers();
   }
   if (token) start();
 })();
