@@ -68,7 +68,7 @@
         <div class="feature-body">
           ${c ? tags(c) : ""}
           <h3>${esc(h.title)}</h3>
-          ${c ? `<p class="feature-when">${esc(fmt.day(c.starts_at))}, ${esc(fmt.range(c.starts_at, c.duration_min))} · ${esc(place(c))}</p>` : ""}
+          ${c ? `<p class="feature-when">${esc(fmt.day(c.starts_at))}, ${esc(fmt.range(c.starts_at, c.duration_min))}</p><p class="feature-place">${esc(place(c))}</p>` : ""}
           ${h.text ? `<p>${esc(h.text)}</p>` : ""}
         </div>
         ${h.link_url ? `<a class="btn" href="${esc(h.link_url)}"${/^https:/.test(h.link_url) ? ' target="_blank" rel="noopener"' : ""}>${esc(h.button_label)}</a>` : ""}`;

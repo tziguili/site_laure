@@ -1325,3 +1325,7 @@ h3 { font-size: 1.3rem; }
 .hl-photo .link-btn { justify-self: start; align-self: flex-start; }
 .cal-more { display: block; margin: 0.9rem auto 0; }
 @container (min-width: 561px) { .cal-more { display: none; } }
+.feature-body .feature-place { margin-bottom: 0.6rem; }
+.next-nav { flex-shrink: 0; }
+.next-count { white-space: nowrap; }
+@media (max-width: 420px) { .next-nav { gap: 0.2rem; } .next-count { min-width: 0; } }
